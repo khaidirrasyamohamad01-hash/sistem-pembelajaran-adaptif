@@ -1,0 +1,29 @@
+{
+  "udo": {
+    "halaman": "Beranda",
+    "nilai_pretest": 40,
+    "nilai_kuis": 30,
+    "persen_materi": 100,
+    "percobaan_kuis": 7,
+    "materi_selesai": [
+      "4. Segmentasi",
+      "1. Dasar-Dasar Manajemen Memori",
+      "6. Evaluasi",
+      "2. Alokasi Memori Berurutan",
+      "5. Praktikum",
+      "3. Paging"
+    ],
+    "riwayat": []
+  },
+  "rasya": {
+    "halaman": "Pretest",
+    "nilai_pretest": 0,
+    "nilai_kuis": 0,
+    "persen_materi": 16,
+    "percobaan_kuis": 0,
+    "materi_selesai": [
+      "1. Dasar-Dasar Manajemen Memori"
+    ],
+    "riwayat": []
+  }
+}
