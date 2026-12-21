@@ -1,5 +1,10 @@
-import streamlit as st
 
+import streamlit as st
+from pathlib import Path
+
+
+# Lokasi utama proyek
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 DAFTAR_TOPIK = [
     ("1. Dasar-Dasar Manajemen Memori", "materi/01_dasar_memori.md"),
@@ -65,6 +70,7 @@ def praktikum_interaktif():
             "Checklist Praktikum</p>",
             unsafe_allow_html=True,
         )
+
         langkah = [
             "Buka Task Manager (Ctrl + Shift + Esc)",
             "Pilih tab Performance → Memory",
@@ -72,10 +78,12 @@ def praktikum_interaktif():
             "Jalankan free -h di Linux",
             "Jalankan cat /proc/meminfo",
         ]
+
         selesai = 0
         for i, l in enumerate(langkah):
             if st.checkbox(l, key=f"praktikum_{i}"):
                 selesai += 1
+
         st.progress(selesai / len(langkah))
         st.caption(f"{selesai}/{len(langkah)} langkah selesai")
 
@@ -165,6 +173,7 @@ def tampilkan():
         "Pilih topik, baca materi, lalu jawab validasi</p>",
         unsafe_allow_html=True,
     )
+
     st.markdown("<br>", unsafe_allow_html=True)
 
     col_kiri, col_kanan = st.columns([1, 3])
@@ -175,13 +184,16 @@ def tampilkan():
     # ===== DAFTAR ISI =====
     with col_kiri:
         st.markdown("#### Daftar Isi")
+
         for i, (judul, _) in enumerate(DAFTAR_TOPIK):
             selesai = judul in st.session_state.materi_selesai
             label = f"{'✓ ' if selesai else ''}{judul}"
+
             if st.button(label, key=f"bab_{i}", use_container_width=True):
                 st.session_state.bab_aktif = i
 
         st.markdown("<br>", unsafe_allow_html=True)
+
         selesai_count = len(st.session_state.materi_selesai)
         st.progress(selesai_count / 6)
         st.caption(f"{selesai_count}/6 topik selesai")
@@ -190,7 +202,15 @@ def tampilkan():
     with col_kanan:
         judul_aktif, path_aktif = DAFTAR_TOPIK[st.session_state.bab_aktif]
 
-        with open(path_aktif, "r", encoding="utf-8") as f:
+        # Gunakan lokasi absolut berdasarkan posisi file materi.py
+        file_materi = BASE_DIR / path_aktif
+
+        if not file_materi.is_file():
+            st.error(f"File materi tidak ditemukan: {file_materi}")
+            st.info("Pastikan file materi sudah tersedia di folder materi dan sudah diunggah ke GitHub.")
+            return
+
+        with open(file_materi, "r", encoding="utf-8") as f:
             isi = f.read()
 
         materi_html = "<div class='materi-box'>" + isi + "</div>"
@@ -206,20 +226,25 @@ def tampilkan():
         # ===== STATUS SELESAI =====
         if judul_aktif in st.session_state.materi_selesai:
             st.success("Bab ini sudah selesai dan tervalidasi.")
+
             nav1, nav2 = st.columns([1, 1])
+
             with nav1:
                 if st.session_state.bab_aktif > 0:
                     if st.button("Bab Sebelumnya", use_container_width=True):
                         st.session_state.bab_aktif -= 1
                         st.rerun()
+
             with nav2:
                 if st.session_state.bab_aktif < len(DAFTAR_TOPIK) - 1:
                     if st.button("Bab Berikutnya", use_container_width=True):
                         st.session_state.bab_aktif += 1
                         st.rerun()
+
             if st.button("Lanjut ke Kuis", use_container_width=True):
                 st.session_state.halaman = "Kuis"
                 st.rerun()
+
             return
 
         # ===== VALIDASI 5 SOAL =====
@@ -233,40 +258,65 @@ def tampilkan():
                 "Minimal 4 benar agar bab ini ditandai selesai</p>",
                 unsafe_allow_html=True,
             )
+
             soal_list = SOAL_VALIDASI.get(judul_aktif, [])
             jawaban = {}
+
             for i, s in enumerate(soal_list):
                 st.markdown(
                     f"<p style='color:#0f172a; font-size:0.95rem; font-weight:600; "
                     f"margin:12px 0 4px 0;'>Soal {i+1}: {s['tanya']}</p>",
                     unsafe_allow_html=True,
                 )
+
                 jawaban[i] = st.radio(
-                    "Pilih jawaban:", s["pilihan"], index=None,
+                    "Pilih jawaban:",
+                    s["pilihan"],
+                    index=None,
                     key=f"val_{st.session_state.bab_aktif}_{i}",
                     label_visibility="collapsed",
                 )
+
             if st.button("Verifikasi Jawaban", use_container_width=True):
-                belum = [i for i in range(len(soal_list)) if jawaban[i] is None]
+                belum = [
+                    i for i in range(len(soal_list))
+                    if jawaban[i] is None
+                ]
+
                 if belum:
                     st.warning(f"Masih ada {len(belum)} soal yang belum dijawab.")
+
                 else:
-                    benar = sum(1 for i, s in enumerate(soal_list) if jawaban[i] == s["jawab"])
+                    benar = sum(
+                        1 for i, s in enumerate(soal_list)
+                        if jawaban[i] == s["jawab"]
+                    )
+
                     if benar >= 4:
                         st.session_state.materi_selesai.add(judul_aktif)
-                        st.session_state.persen_materi = int((len(st.session_state.materi_selesai) / 6) * 100)
-                        st.success(f"Jawaban benar {benar}/5 — bab ditandai selesai.")
+                        st.session_state.persen_materi = int(
+                            (len(st.session_state.materi_selesai) / 6) * 100
+                        )
+                        st.success(
+                            f"Jawaban benar {benar}/5 — bab ditandai selesai."
+                        )
                         st.rerun()
+
                     else:
-                        st.error(f"Baru {benar}/5 jawaban benar. Minimal 4 benar.")
+                        st.error(
+                            f"Baru {benar}/5 jawaban benar. Minimal 4 benar."
+                        )
 
         st.markdown("<br>", unsafe_allow_html=True)
+
         nav1, nav2 = st.columns([1, 1])
+
         with nav1:
             if st.session_state.bab_aktif > 0:
                 if st.button("Bab Sebelumnya", use_container_width=True):
                     st.session_state.bab_aktif -= 1
                     st.rerun()
+
         with nav2:
             if st.session_state.bab_aktif < len(DAFTAR_TOPIK) - 1:
                 if st.button("Bab Berikutnya", use_container_width=True):
