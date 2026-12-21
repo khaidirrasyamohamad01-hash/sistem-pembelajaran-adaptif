@@ -337,7 +337,7 @@ def tampilkan(model):
             )
             import sys
             sys.path.append("data")
-            from bank_soal import SOAL_LATIHAN_DASAR
+            from data.bank_soal import SOAL_LATIHAN_DASAR
             daftar_soal = SOAL_LATIHAN_DASAR
             prefix = "dasar"
 
@@ -351,7 +351,7 @@ def tampilkan(model):
             )
             import sys
             sys.path.append("data")
-            from bank_soal import SOAL_LATIHAN_TAMBAHAN
+            from data.bank_soal import SOAL_LATIHAN_TAMBAHAN
             daftar_soal = SOAL_LATIHAN_TAMBAHAN
             prefix = "tambahan"
 
@@ -365,7 +365,7 @@ def tampilkan(model):
             )
             import sys
             sys.path.append("data")
-            from bank_soal import SOAL_TANTANGAN
+            from data.bank_soal import SOAL_TANTANGAN
             daftar_soal = SOAL_TANTANGAN
             prefix = "tantangan"
 
