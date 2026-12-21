@@ -63,7 +63,7 @@ def tampilkan():
     )
 
     sys.path.append("data")
-    from bank_soal import SOAL_PRETEST
+    from data.bank_soal import SOAL_PRETEST
 
     # ===== STATE JAWABAN =====
     if "jawaban_pretest" not in st.session_state:
