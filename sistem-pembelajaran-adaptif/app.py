@@ -1,11 +1,17 @@
+
 import streamlit as st
 import joblib
+import os
 
 st.set_page_config(
     page_title="Pembelajaran Adaptif",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# ===== LOKASI MODEL =====
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "model", "model.pkl")
 
 
 def _ikon(path_d, warna="#ffffff", ukuran=16, stroke=1.8):
@@ -60,8 +66,11 @@ section[data-testid="stSidebar"] hr { border-color: #334155; }
 """, unsafe_allow_html=True)
 
 
+# ===== LOGIN =====
+
 if "login" not in st.session_state:
     st.session_state.login = False
+
 if "username" not in st.session_state:
     st.session_state.username = ""
 
@@ -90,6 +99,7 @@ if not st.session_state.login:
             with tab_login:
                 username = st.text_input("Username", key="login_user")
                 password = st.text_input("Password", type="password", key="login_pass")
+
                 if st.button("Masuk", use_container_width=True, key="btn_login"):
                     if cek_login(username, password):
                         st.session_state.login = True
@@ -101,6 +111,7 @@ if not st.session_state.login:
             with tab_register:
                 new_user = st.text_input("Username baru", key="reg_user")
                 new_pass = st.text_input("Password baru", type="password", key="reg_pass")
+
                 if st.button("Daftar", use_container_width=True, key="btn_register"):
                     if not new_user or not new_pass:
                         st.warning("Username dan password wajib diisi")
@@ -137,6 +148,7 @@ if not st.session_state.login:
             '<b>prediksi kemampuan</b> dan <b>rekomendasi belajar</b> dari model Decision Tree.</p>'
             '</div>'
         )
+
         st.markdown(info_html, unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
@@ -155,35 +167,48 @@ if not st.session_state.login:
             '</ul>'
             '</div>'
         )
+
         st.markdown(fitur_html, unsafe_allow_html=True)
 
     st.stop()
 
 
+# ===== MEMUAT MODEL DECISION TREE =====
+
 try:
-    model = joblib.load("model/model.pkl")
-except FileNotFoundError:
-    st.error("File model/model.pkl tidak ditemukan.")
-    st.stop()
+    if not os.path.exists(MODEL_PATH):
+        st.error(f"File model tidak ditemukan: {MODEL_PATH}")
+        st.stop()
+
+    model = joblib.load(MODEL_PATH)
+
 except Exception as e:
     st.error(f"Gagal memuat model: {e}")
     st.stop()
 
 
+# ===== PROGRESS PENGGUNA =====
+
 from data.progress import muat_progress, simpan_progress
 
 if "halaman" not in st.session_state:
     st.session_state.halaman = "Beranda"
+
 if "nilai_pretest" not in st.session_state:
     st.session_state.nilai_pretest = 0
+
 if "nilai_kuis" not in st.session_state:
     st.session_state.nilai_kuis = 0
+
 if "persen_materi" not in st.session_state:
     st.session_state.persen_materi = 0
+
 if "percobaan_kuis" not in st.session_state:
     st.session_state.percobaan_kuis = 0
+
 if "materi_selesai" not in st.session_state:
     st.session_state.materi_selesai = set()
+
 if "riwayat" not in st.session_state:
     st.session_state.riwayat = []
 
@@ -192,6 +217,7 @@ if "progress_loaded" not in st.session_state:
 
 if not st.session_state.progress_loaded:
     p = muat_progress(st.session_state.username)
+
     if p:
         st.session_state.halaman = p["halaman"]
         st.session_state.nilai_pretest = p["nilai_pretest"]
@@ -200,10 +226,21 @@ if not st.session_state.progress_loaded:
         st.session_state.percobaan_kuis = p["percobaan_kuis"]
         st.session_state.materi_selesai = p["materi_selesai"]
         st.session_state.riwayat = p.get("riwayat", [])
+
     st.session_state.progress_loaded = True
 
 
-HALAMAN = ["Beranda", "Pretest", "Materi", "Kuis", "Hasil", "Prediksi", "Lanjutan"]
+# ===== MENU =====
+
+HALAMAN = [
+    "Beranda",
+    "Pretest",
+    "Materi",
+    "Kuis",
+    "Hasil",
+    "Prediksi",
+    "Lanjutan"
+]
 
 IKON_MENU = {
     "Beranda": "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
@@ -215,6 +252,8 @@ IKON_MENU = {
     "Lanjutan": "M12 19l7-7 3 3-7 7-3-3z M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z M2 2l7.586 7.586",
 }
 
+
+# ===== SIDEBAR =====
 
 with st.sidebar:
     st.markdown(
@@ -247,6 +286,7 @@ with st.sidebar:
         warna_ikon = "#60a5fa" if aktif else "#94a3b8"
         bg = "rgba(59, 130, 246, 0.18)" if aktif else "transparent"
         ikon = _ikon(IKON_MENU[h], warna_ikon, 15)
+
         if aktif:
             st.markdown(
                 f"<div style='background:{bg}; border-radius:8px; padding:7px 10px; "
@@ -277,8 +317,12 @@ with st.sidebar:
         st.rerun()
 
 
+# ===== SIMPAN PROGRESS =====
+
 simpan_progress(st.session_state.username, st.session_state)
 
+
+# ===== IMPORT HALAMAN =====
 
 from views import (
     beranda,
@@ -290,17 +334,26 @@ from views import (
     lanjutan,
 )
 
+
+# ===== TAMPILKAN HALAMAN =====
+
 if st.session_state.halaman == "Beranda":
     beranda.tampilkan()
+
 elif st.session_state.halaman == "Pretest":
     pretest.tampilkan()
+
 elif st.session_state.halaman == "Materi":
     materi.tampilkan()
+
 elif st.session_state.halaman == "Kuis":
     kuis.tampilkan(model)
+
 elif st.session_state.halaman == "Hasil":
     hasil.tampilkan()
+
 elif st.session_state.halaman == "Prediksi":
     prediksi.tampilkan(model)
+
 elif st.session_state.halaman == "Lanjutan":
     lanjutan.tampilkan(model)
